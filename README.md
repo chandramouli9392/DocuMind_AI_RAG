@@ -1,4 +1,5 @@
-# 🚀 Simple RAG Assistant
+# 🚀 DocuMind_AI_RAG
+ Assistant
 
 <div align="center">
 
