@@ -1,11 +1,13 @@
 import streamlit as st
 import torch
 from typing import Any
+from pydantic import PrivateAttr
 
 from langchain_community.document_loaders import TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
+
 from langchain_core.prompts import PromptTemplate
 from langchain_core.runnables import RunnablePassthrough
 from langchain_core.language_models.llms import LLM
@@ -13,14 +15,20 @@ from langchain_core.language_models.llms import LLM
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 
 
-# ----------------------------
-# Custom FLAN-T5 LLM
-# ----------------------------
+# ==========================================
+# CUSTOM FLAN-T5 LLM
+# ==========================================
 
 class FlanT5LLM(LLM):
 
-    tokenizer: Any
-    model: Any
+    _tokenizer: Any = PrivateAttr()
+    _model: Any = PrivateAttr()
+
+    def __init__(self, tokenizer, model, **kwargs):
+        super().__init__(**kwargs)
+
+        self._tokenizer = tokenizer
+        self._model = model
 
     @property
     def _llm_type(self):
@@ -34,28 +42,26 @@ class FlanT5LLM(LLM):
 
     def _call(self, prompt: str, stop=None, **kwargs):
 
-        inputs = self.tokenizer(
+        inputs = self._tokenizer(
             prompt,
             return_tensors="pt",
             truncation=True
         )
 
-        # Move inputs to the model's device
         inputs = {
-            key: value.to(self.model.device)
+            key: value.to(self._model.device)
             for key, value in inputs.items()
         }
 
-        # Generate response
         with torch.inference_mode():
 
-            outputs = self.model.generate(
+            outputs = self._model.generate(
                 **inputs,
                 max_new_tokens=150,
                 do_sample=False
             )
 
-        answer = self.tokenizer.decode(
+        answer = self._tokenizer.decode(
             outputs[0],
             skip_special_tokens=True
         )
@@ -63,9 +69,9 @@ class FlanT5LLM(LLM):
         return answer
 
 
-# ----------------------------
-# Streamlit Configuration
-# ----------------------------
+# ==========================================
+# STREAMLIT CONFIGURATION
+# ==========================================
 
 st.set_page_config(
     page_title="DocuMind AI",
@@ -75,20 +81,24 @@ st.set_page_config(
 
 st.title("🔍 Ask About This Website")
 
-st.write(
-    "Ask questions based on the website content "
-    "using an AI-powered Retrieval-Augmented Generation system."
+st.markdown(
+    """
+    Welcome to **DocuMind AI**.
+
+    Ask questions about the website content using
+    Retrieval-Augmented Generation (RAG).
+    """
 )
 
 
-# ----------------------------
-# Load RAG Pipeline
-# ----------------------------
+# ==========================================
+# LOAD RAG PIPELINE
+# ==========================================
 
 @st.cache_resource
 def load_rag():
 
-    # Document Loading
+    # 1. Load Documents
     loader = TextLoader(
         "langchaintesting.txt",
         encoding="utf-8"
@@ -96,7 +106,10 @@ def load_rag():
 
     docs = loader.load()
 
-    # Text Splitting
+    if not docs:
+        raise ValueError("No documents found.")
+
+    # 2. Split Documents
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=150,
         chunk_overlap=30
@@ -104,22 +117,26 @@ def load_rag():
 
     chunks = splitter.split_documents(docs)
 
-    # Hugging Face Embeddings
+    if not chunks:
+        raise ValueError("Document splitting produced no chunks.")
+
+    # 3. Load Hugging Face Embeddings
     embeddings = HuggingFaceEmbeddings(
         model_name="sentence-transformers/all-MiniLM-L6-v2"
     )
 
-    # FAISS Vector Database
+    # 4. Create FAISS Vector Database
     vectorstore = FAISS.from_documents(
         chunks,
         embeddings
     )
 
+    # 5. Configure Retriever
     retriever = vectorstore.as_retriever(
         search_kwargs={"k": 2}
     )
 
-    # Load FLAN-T5 Model
+    # 6. Load FLAN-T5 Model
     model_name = "google/flan-t5-small"
 
     tokenizer = AutoTokenizer.from_pretrained(
@@ -130,6 +147,7 @@ def load_rag():
         model_name
     )
 
+    # 7. Configure CPU/GPU
     device = torch.device(
         "cuda" if torch.cuda.is_available() else "cpu"
     )
@@ -137,18 +155,18 @@ def load_rag():
     model.to(device)
     model.eval()
 
-    # Initialize Custom LLM
+    # 8. Initialize Custom LLM
     llm = FlanT5LLM(
         tokenizer=tokenizer,
         model=model
     )
 
-    # RAG Prompt Template
+    # 9. RAG Prompt
     prompt = PromptTemplate.from_template(
         """Answer the question using only the context below.
 
-If the answer is not available in the context, say:
-"I can only answer based on this website."
+If the answer is not available in the context,
+say: "I can only answer based on this website."
 
 Context:
 {context}
@@ -160,7 +178,7 @@ Answer:
 """
     )
 
-    # RAG Chain
+    # 10. Build RAG Chain
     rag_chain = (
         {
             "context": retriever,
@@ -173,13 +191,15 @@ Answer:
     return rag_chain
 
 
-# ----------------------------
-# Initialize Application
-# ----------------------------
+# ==========================================
+# INITIALIZE APPLICATION
+# ==========================================
 
 try:
 
-    with st.spinner("Loading AI models and knowledge base..."):
+    with st.spinner(
+        "Loading documents and AI models..."
+    ):
 
         rag = load_rag()
 
@@ -187,16 +207,16 @@ try:
 
 except Exception as e:
 
-    st.error("Unable to initialize the RAG application.")
+    st.error("Unable to initialize DocuMind AI.")
 
     st.exception(e)
 
     st.stop()
 
 
-# ----------------------------
-# User Query Interface
-# ----------------------------
+# ==========================================
+# USER QUERY INTERFACE
+# ==========================================
 
 question = st.text_input(
     "Ask a question related to this website:",
@@ -204,13 +224,15 @@ question = st.text_input(
 )
 
 
-# ----------------------------
-# Generate Answer
-# ----------------------------
+# ==========================================
+# GENERATE ANSWER
+# ==========================================
 
 if question:
 
-    with st.spinner("Searching knowledge base and generating answer..."):
+    with st.spinner(
+        "Searching knowledge base and generating answer..."
+    ):
 
         try:
 
@@ -222,6 +244,6 @@ if question:
 
         except Exception as e:
 
-            st.error("Error generating the response.")
+            st.error("Unable to generate an answer.")
 
             st.exception(e)
