@@ -1,9 +1,12 @@
 streamlit
 langchain
 langchain-community
+langchain-core
 langchain-text-splitters
 sentence-transformers
 faiss-cpu
 transformers
 torch
 sentencepiece
+pydantic
+accelerate
