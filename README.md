@@ -1,130 +1,135 @@
 <div align="center">
 
-# 🧠 DOCUMIND.AI
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F2027,50:203A43,100:2C5364&height=220&section=header&text=DOCUMIND.AI&fontSize=65&fontColor=ffffff&fontAlignY=38&desc=Intelligent%20Document%20Understanding%20%7C%20RAG%20%7C%20AI&descAlignY=58&descSize=18&animation=fadeIn" width="100%" />
 
-<<<<<<< Updated upstream
-### ⚡ Enterprise-Style AI Document Intelligence & RAG Platform
-
-**Your Documents. Your Knowledge. One Intelligent Assistant.**
-
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&duration=3000&pause=1000&color=00D9FF&center=true&vCenter=true&width=750&lines=Upload+Documents+%7C+Ask+Questions;Powered+by+Retrieval-Augmented+Generation;Transforming+Documents+into+Knowledge;Intelligent+Conversations+with+Your+Data" alt="Typing SVG" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=21&duration=3000&pause=900&color=36BCF7&center=true&vCenter=true&width=850&lines=Chat+with+your+documents.;Retrieve+knowledge+with+semantic+search.;Generate+grounded+AI+answers.;Your+documents.+Your+knowledge.+Your+AI." alt="Typing SVG" />
 
 <br/>
 
-<img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" />
-<img src="https://img.shields.io/badge/Streamlit-Application-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" />
-<img src="https://img.shields.io/badge/LangChain-RAG-1C3C3C?style=for-the-badge" />
-<img src="https://img.shields.io/badge/FAISS-Vector_DB-00A98F?style=for-the-badge" />
-<img src="https://img.shields.io/badge/HuggingFace-Embeddings-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black" />
+### Transform documents into knowledge. Ask questions. Discover answers.
 
-<br/><br/>
+<p>
+  <a href="https://github.com/chandramouli9392/DocuMind_AI_RAG">
+    <img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" />
+  </a>
+  <img src="https://img.shields.io/badge/Version-2.0.0-2563EB?style=for-the-badge&logo=semanticrelease&logoColor=white" />
+  <img src="https://img.shields.io/badge/Python-3.x-3776AB?style=for-the-badge&logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/Framework-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" />
+  <img src="https://img.shields.io/badge/AI-RAG-8B5CF6?style=for-the-badge" />
+</p>
 
-<a href="#-features">Features</a> •
-<a href="#-architecture">Architecture</a> •
-<a href="#-tech-stack">Tech Stack</a> •
-<a href="#-installation">Installation</a> •
-<a href="#-deployment">Deployment</a>
+<p>
+  <img src="https://img.shields.io/badge/LLM-Multi--Provider-success?style=flat-square" />
+  <img src="https://img.shields.io/badge/Retrieval-FAISS-orange?style=flat-square" />
+  <img src="https://img.shields.io/badge/Embeddings-Hugging%20Face-yellow?style=flat-square&logo=huggingface" />
+  <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" />
+</p>
 
 </div>
-=======
-> **"Your Documents. Your Knowledge. One Intelligent Assistant."**
-> **"RAG IS MANDATORY. EXTERNAL LLM IS OPTIONAL."**
-
-![Python](https://img.shields.io/badge/Python-3.10%2B-0F172A?style=flat-square)
-![Streamlit](https://img.shields.io/badge/Streamlit-App-1D4ED8?style=flat-square)
-![LangChain](https://img.shields.io/badge/LangChain-LCEL-0F172A?style=flat-square)
-![FAISS](https://img.shields.io/badge/VectorDB-FAISS-1D4ED8?style=flat-square)
-![Multi-LLM](https://img.shields.io/badge/LLM-Optional%20Multi--Provider-0F172A?style=flat-square)
->>>>>>> Stashed changes
 
 ---
 
-## 🌟 Overview
+## 🧠 What is DOCUMIND.AI?
 
-<<<<<<< Updated upstream
-**DOCUMIND.AI** is an intelligent, production-oriented **Retrieval-Augmented Generation (RAG)** platform that transforms static documents into an interactive knowledge assistant.
+**DOCUMIND.AI** is an AI-powered document intelligence application built using Retrieval-Augmented Generation (RAG).
 
-Upload your documents, ask questions in natural language, and receive context-aware answers backed by relevant document excerpts.
+It transforms static documents into interactive knowledge sources. Upload your documents, ask questions in natural language, retrieve relevant information, and receive answers grounded in your uploaded content.
 
-Whether you're working with research papers, business reports, technical documentation, or organizational knowledge, DOCUMIND.AI makes information accessible through intelligent conversations.
+Unlike applications that depend entirely on an external LLM API, DOCUMIND.AI follows a fundamental principle:
 
-### 💡 What Makes DOCUMIND.AI Special?
+<div align="center">
 
-- 📂 Upload and process multiple documents simultaneously.
-- 🔍 Retrieve relevant information using semantic search.
-- 🧠 Generate context-aware answers using an integrated LLM.
-- 💬 Maintain conversational context across follow-up questions.
-- 📑 View original source excerpts and PDF page references.
-- ⚡ Search your knowledge base using FAISS vector indexing.
+### ⚡ RAG IS MANDATORY. EXTERNAL LLM IS OPTIONAL.
+
+**Your document retrieval workflow remains available even without an external API key.**
+
+</div>
+
+The application supports two operating modes:
+
+| Mode | Description |
+|---|---|
+| 🔵 Retrieval-Only | Retrieves relevant document passages and constructs extractive answers without requiring an external LLM API. |
+| 🟢 RAG + LLM | Retrieves relevant document context and uses a configured LLM provider to generate natural-language answers. |
+| 🟡 Automatic Fallback | Falls back to retrieval-only responses when an external LLM provider encounters an error. |
 
 ---
 
-## ✨ Features
+## ✨ Key Features
 
 <table>
 <tr>
 <td width="50%">
 
-### 📁 Multi-Document Intelligence
+### 📄 Intelligent Document Processing
 
-- PDF, TXT and DOCX support.
-- Multiple document uploads.
-- File validation and size checks.
-- Corrupted-file handling.
+- PDF document upload
+- TXT document support
+- DOCX document support
+- Text extraction
+- Intelligent text chunking
+- Document preprocessing
 
 </td>
 <td width="50%">
 
 ### 🔍 Semantic Search
 
-- Sentence Transformer embeddings.
-- FAISS vector database.
-- Context-aware retrieval.
-- Optimized text chunking.
+- Hugging Face embeddings
+- Sentence Transformers
+- FAISS vector indexing
+- Similarity-based retrieval
+- Relevance score filtering
+- Context-aware retrieval
 
 </td>
 </tr>
 <tr>
 <td width="50%">
 
-### 🤖 AI-Powered Conversations
+### 🤖 Multi-Provider AI
 
-- Natural-language question answering.
-- Context-aware responses.
-- Conversational memory.
-- Follow-up question understanding.
+- Groq
+- OpenAI
+- Google Gemini
+- Custom OpenAI-compatible APIs
+- Optional API configuration
+- Provider connection testing
 
 </td>
 <td width="50%">
 
-### 📚 Source Transparency
+### ⚡ Intelligent Fallback
 
-- Mandatory source attribution.
-- Retrieved text excerpts.
-- Original document filenames.
-- PDF page number references.
+- API-independent retrieval
+- Automatic provider error handling
+- Retrieval-only answer generation
+- Source-based responses
+- No mandatory external API key
 
 </td>
 </tr>
 <tr>
 <td width="50%">
 
-### ⚙️ Knowledge Management
+### 📚 Source Attribution
 
-- Remove individual documents.
-- Reset the knowledge base.
-- Clear conversation history.
-- Independent session controls.
+- Retrieved source information
+- Document filenames
+- Page information where available
+- Relevance scores
+- Supporting text excerpts
 
 </td>
 <td width="50%">
 
-### 🎨 Interactive Dashboard
+### 🔐 Session-Aware Processing
 
-- Streamlit-powered interface.
-- Real-time document processing.
-- Expandable source panels.
-- User-friendly chat experience.
+- Session-specific document state
+- Session-specific vector stores
+- Session-specific chat history
+- Visitor-level provider configuration
+- Temporary file cleanup
 
 </td>
 </tr>
@@ -132,341 +137,354 @@ Whether you're working with research papers, business reports, technical documen
 
 ---
 
-## 🏗️ Architecture
+## 🎬 How DOCUMIND.AI Works
 
 <div align="center">
 
-### How DOCUMIND.AI Works
+<img src="https://capsule-render.vercel.app/api?type=rect&color=gradient&height=3&section=header" width="90%" />
+
+### From Document Upload to Intelligent Answers
 
 </div>
 
 ```mermaid
 flowchart TD
-    A["📂 Upload Documents"] --> B["📄 Document Loaders"]
-    B --> C["✂️ Text Extraction & Chunking"]
-    C --> D["🧠 Sentence Transformer Embeddings"]
-    D --> E[("⚡ FAISS Vector Database")]
+    A["📄 Upload Document"] --> B["📖 Text Extraction"]
+    B --> C["✂️ Text Chunking"]
+    C --> D["🧠 Hugging Face Embeddings"]
+    D --> E["⚡ FAISS Vector Database"]
 
-    F["💬 User Question"] --> G["🔎 Semantic Retrieval"]
+    F["💬 User Question"] --> G["🔎 Semantic Search"]
     E --> G
 
-    G --> H["📚 Relevant Document Context"]
-    H --> I["🤖 LLM Generation"]
-    I --> J["💡 Context-Aware Answer"]
+    G --> H["📊 Relevance Filtering"]
+    H --> I["📚 Retrieved Context"]
 
-    J --> K["📑 Source Attribution"]
-    K --> L["🖥️ Streamlit Chat Interface"]
+    I --> J{"LLM Provider Available?"}
 
-    style A fill:#2563eb,color:#fff
-    style E fill:#059669,color:#fff
-    style I fill:#7c3aed,color:#fff
-    style J fill:#0891b2,color:#fff
-    style L fill:#ea580c,color:#fff
-=======
-**DOCUMIND.AI** is a provider-independent **Retrieval-Augmented Generation (RAG)** platform built with **Streamlit**, **LangChain**, **FAISS**, and **Hugging Face Sentence Transformers** (`sentence-transformers/all-MiniLM-L6-v2`).
+    J -->|Yes| K["🤖 External LLM"]
+    J -->|No| L["🔵 Retrieval-Only Mode"]
 
-It works out-of-the-box in **Retrieval-Only Mode** with **no API key required**, and seamlessly upgrades to **RAG + LLM Mode** when an administrator or visitor connects **Groq**, **OpenAI**, **Google Gemini**, or a **Custom OpenAI-Compatible API**.
+    K --> M["📝 Grounded Answer"]
+    K -->|Provider Error| L
 
----
+    L --> N["📄 Extractive Answer"]
 
-## 🏗️ Dual-Mode RAG Architecture
+    M --> O["📌 Source Attribution"]
+    N --> O
 
-```mermaid
-flowchart LR
-    A[📄 PDF / TXT / DOCX] --> B[🧹 Text Extraction & Cleaning]
-    B --> C[✂️ RecursiveCharacterTextSplitter]
-    C --> D[🧠 all-MiniLM-L6-v2 Embeddings]
-    D --> E[(⚡ Session-Isolated FAISS Index)]
-    F[👤 User Question] --> G[🔍 FAISS Similarity Search + Threshold]
-    E --> G
-    G --> H{External LLM Configured?}
-    H -- No --> I[📘 Retrieval-Only Response]
-    H -- Yes --> J[🤖 External LLM Synthesis]
-    J -- API Error / Timeout --> I
-    I --> K[📚 Grounded Answer + View Sources]
-    J --> K
->>>>>>> Stashed changes
+    O --> P["✅ Answer to User"]
 ```
 
-### 🔄 RAG Pipeline
+### 🔄 The RAG Pipeline
 
-| Stage | Process | Technology |
+| Stage | Technology | Responsibility |
 |---|---|---|
-| 01 | Document ingestion | PyPDF, DOCX, Text Loaders |
-| 02 | Text processing | LangChain Text Splitters |
-| 03 | Embedding generation | Hugging Face Sentence Transformers |
-| 04 | Vector indexing | FAISS |
-| 05 | Semantic retrieval | Similarity Search |
-| 06 | Answer generation | LLM Integration |
-| 07 | Source attribution | Retrieved Document Metadata |
-| 08 | User interaction | Streamlit |
+| Document ingestion | Streamlit + document loaders | Upload and process documents |
+| Text extraction | PDF/DOCX/TXT loaders | Extract document content |
+| Chunking | LangChain | Divide content into manageable chunks |
+| Embeddings | Hugging Face | Convert text into semantic vectors |
+| Vector database | FAISS | Store and search document embeddings |
+| Retrieval | Semantic similarity search | Find relevant document passages |
+| Generation | Optional external LLM | Generate context-grounded answers |
+| Fallback | Retrieval-only engine | Provide answers without external LLM access |
 
 ---
 
-## 🛠️ Tech Stack
+## 🏗️ Technology Stack
 
-<<<<<<< Updated upstream
 <div align="center">
+
+### Core Technologies
+
+<img src="https://skillicons.dev/icons?i=python,git,github" />
+
+<br/><br/>
 
 | Category | Technologies |
 |---|---|
 | Programming Language | Python |
-| Frontend & UI | Streamlit |
-| AI Framework | LangChain |
+| Application Framework | Streamlit |
+| RAG Framework | LangChain |
 | Embedding Model | Sentence Transformers |
+| Embedding Provider | Hugging Face |
+| Embedding Model ID | `sentence-transformers/all-MiniLM-L6-v2` |
 | Vector Database | FAISS |
-| Language Models | LLM Integration |
-| Document Processing | PyPDF, python-docx |
-| Environment Management | Python Virtual Environment |
+| LLM Integration | Groq, OpenAI, Google Gemini |
+| Custom Provider | OpenAI-compatible APIs |
+| Version Control | Git and GitHub |
 | Deployment | Streamlit Community Cloud |
-| Version Control | Git & GitHub |
 
 </div>
 
 ---
 
-## ⚙️ Core Configuration
+## 🤖 Multi-Provider LLM Architecture
 
-### Text Processing
+DOCUMIND.AI is designed to avoid dependence on a single LLM provider.
 
-| Parameter | Value |
-|---|---|
-| Chunk Size | 800 |
-| Chunk Overlap | 150 |
-| Embedding Model | `sentence-transformers/all-MiniLM-L6-v2` |
-| Vector Store | FAISS |
-| Supported Files | PDF, TXT, DOCX |
+```mermaid
+flowchart TD
+    A["DOCUMIND.AI"] --> B["Provider Configuration"]
 
-### Environment Variables
+    B --> C["Groq"]
+    B --> D["OpenAI"]
+    B --> E["Google Gemini"]
+    B --> F["Custom OpenAI-Compatible API"]
 
-Configure your LLM credentials using Streamlit Secrets or environment variables.
+    C --> G["Provider Validation"]
+    D --> G
+    E --> G
+    F --> G
 
-**Option 1: Streamlit Secrets**
+    G --> H["RAG Answer Generation"]
 
-Create `.streamlit/secrets.toml`:
+    H --> I["Successful Response"]
+    H --> J["Automatic Fallback"]
 
-```toml
-LLM_API_KEY = "your_api_key"
-LLM_MODEL = "your_supported_model"
+    J --> K["Retrieval-Only Answer"]
 ```
 
-**Option 2: Environment Variables**
+### Supported Providers
 
-Windows PowerShell:
+| Provider | Integration | Configuration |
+|---|---|---|
+| Groq | ChatGroq | API key |
+| OpenAI | ChatOpenAI | API key |
+| Google Gemini | ChatGoogleGenerativeAI | API key |
+| Custom API | ChatOpenAI | API key + Base URL |
 
-```powershell
-$env:LLM_API_KEY="your_api_key"
-$env:LLM_MODEL="your_supported_model"
-```
-
-Linux / macOS:
-
-```bash
-export LLM_API_KEY="your_api_key"
-export LLM_MODEL="your_supported_model"
-```
-
-Never hardcode or commit API credentials to GitHub.
-=======
-- **Mode 1 — Retrieval-Only Mode (No API Key Required)**: Always-active chat panel retrieves top-k relevant chunks with similarity scores, filters below a configurable relevance threshold, extracts matching sentences, and returns source-grounded answers.
-- **Mode 2 — Optional Multi-Provider LLM Support**: Supports **Groq**, **OpenAI**, **Google Gemini**, and **Custom OpenAI-Compatible APIs** via `AI MODEL CONFIGURATION (OPTIONAL)` in the sidebar with live `Connect & Test` validation.
-- **Automatic Retrieval-Only Fallback**: If an external LLM fails (invalid key, rate limit, timeout, network error, unsupported model), DOCUMIND.AI automatically falls back to Retrieval-Only Mode using the already retrieved chunks without crashing.
-- **Administrator & Visitor Priority**:
-  1. Visitor-selected & validated provider (session-only, never persisted)
-  2. Administrator-configured provider (from Streamlit Secrets / env)
-  3. Retrieval-Only Mode
-- **Multi-User Session Isolation**: Each visitor gets an isolated `st.session_state` knowledge base, FAISS index, chat history, and temporary credentials.
-- **Source Attribution**: Both modes display document filename, PDF page number (when available), retrieval relevance score, and full chunk excerpts under **View Sources**.
->>>>>>> Stashed changes
+**Important:** External LLM providers are optional. The retrieval-only functionality does not require an external generation API.
 
 ---
 
-## 🔐 Optional API Configuration
+## 🔵 Retrieval-Only Intelligence
 
-<<<<<<< Updated upstream
-```text
-DOCUMIND.AI/
-│
-├── app.py                    # Streamlit dashboard and chat interface
-│
-├── rag_engine.py             # Core RAG pipeline and retrieval engine
-│
-├── requirements.txt          # Project dependencies
-│
-├── req.py                    # Reference dependency list
-│
-├── langchaintesting.txt      # Sample document for testing
-│
-├── README.md                 # Project documentation
-│
-├── .gitignore                # Excludes secrets and cache files
-│
-└── .streamlit/
-    └── config.toml            # Streamlit configuration
-```
+One of the core capabilities of DOCUMIND.AI is its ability to operate without an external LLM.
+
+When no provider is configured:
+
+1. The user submits a question.
+2. The question is converted into an embedding.
+3. FAISS retrieves relevant document chunks.
+4. Retrieved chunks are evaluated using relevance scores.
+5. Relevant sentences are extracted and ranked.
+6. A structured extractive response is returned.
+7. Supporting sources are displayed.
+
+This makes the application useful even when an external LLM service is unavailable.
 
 ---
 
-## 🚀 Installation
+## 📂 Supported Document Formats
+
+| Format | Extension | Support |
+|---|---|---|
+| PDF | `.pdf` | ✅ |
+| Word Document | `.docx` | ✅ |
+| Text File | `.txt` | ✅ |
+
+**Note:** Scanned PDFs containing images rather than extractable text may require OCR support.
+
+---
+
+## 🚀 Getting Started
 
 ### 1. Clone the Repository
 
 ```bash
-git clone <your-repository-url>
-=======
-DOCUMIND.AI runs without any API keys. To optionally enable an administrator-configured LLM, add any subset of the following to `.streamlit/secrets.toml` (gitignored) or Streamlit Cloud Secrets:
-
-```toml
-# Optional: Groq
-GROQ_API_KEY = "your_groq_api_key"
-GROQ_MODEL = "openai/gpt-oss-120b"
-
-# Optional: OpenAI
-OPENAI_API_KEY = "your_openai_api_key"
-OPENAI_MODEL = "gpt-4o-mini"
-
-# Optional: Google Gemini
-GOOGLE_API_KEY = "your_google_api_key"
-GOOGLE_MODEL = "gemini-2.0-flash"
->>>>>>> Stashed changes
+git clone https://github.com/chandramouli9392/DocuMind_AI_RAG.git
 ```
+
+### 2. Navigate to the Project
 
 ```bash
-cd DOCUMIND-AI
+cd DocuMind_AI_RAG
 ```
 
-### 2. Create a Virtual Environment
+### 3. Create a Virtual Environment
 
 ```bash
 python -m venv venv
-<<<<<<< Updated upstream
 ```
 
-**Windows:**
+### 4. Activate the Environment
+
+**Windows PowerShell:**
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### 5. Install Dependencies
 
 ```bash
-venv\Scripts\activate
+python -m pip install -r requirements.txt
 ```
 
-**Linux / macOS:**
+### 6. Launch DOCUMIND.AI
 
 ```bash
-source venv/bin/activate
+python -m streamlit run app.py
 ```
 
-### 3. Install Dependencies
+### 7. Open the Application
 
-```bash
-pip install -r requirements.txt
+Visit:
+
+```text
+http://localhost:8501
 ```
 
-### 4. Configure Credentials
+🎉 DOCUMIND.AI is ready!
 
-Create `.streamlit/secrets.toml` and configure your LLM credentials.
+---
 
-### 5. Launch the Application
+## 🔑 API Configuration
 
-```bash
-streamlit run app.py
+DOCUMIND.AI supports optional external LLM configuration.
+
+You can use the provider configuration interface within the application or configure administrative provider credentials through Streamlit secrets or environment variables.
+
+Example Streamlit secrets configuration:
+
+```toml
+GROQ_API_KEY = "your_groq_api_key"
+OPENAI_API_KEY = "your_openai_api_key"
+GOOGLE_API_KEY = "your_google_api_key"
 ```
+
+**Security recommendations:**
+
+- Never commit API keys to GitHub.
+- Keep `secrets.toml` out of version control.
+- Do not expose administrative API credentials in frontend code.
+- Use session-only storage for visitor-provided API credentials.
+
+**No API key? No problem.** Use Retrieval-Only Mode.
+
+---
+
+## 🛡️ Reliability and Session Isolation
+
+DOCUMIND.AI includes application-level mechanisms designed to keep document processing and conversations session-specific.
+
+- Session-local document state.
+- Session-local FAISS vector stores.
+- Session-local chat history.
+- Session-level visitor provider configuration.
+- Automatic fallback when an external provider fails.
+- Temporary upload cleanup.
+
+These mechanisms should be validated through concurrent-session testing before making production security or isolation guarantees.
+
+---
+
+## 📊 Project Highlights
 
 <div align="center">
 
-🎉 **DOCUMIND.AI is ready!**
+| Capability | Status |
+|---|---|
+| Document Upload | ✅ Implemented |
+| Text Extraction | ✅ Implemented |
+| Semantic Embeddings | ✅ Implemented |
+| FAISS Vector Search | ✅ Implemented |
+| Retrieval-Only Mode | ✅ Implemented |
+| Optional LLM Providers | ✅ Implemented |
+| Automatic Fallback | ✅ Implemented |
+| Source Attribution | ✅ Implemented |
+| Session-Aware State | ✅ Implemented |
 
 </div>
-=======
-# Windows:
-venv\Scripts\activate
-# macOS/Linux:
-source venv/bin/activate
 
-pip install -r requirements.txt
-streamlit run app.py
+---
+
+## 🗺️ Roadmap
+
+The following are potential future enhancements, not claims about existing functionality.
+
+- [ ] OCR support for scanned documents.
+- [ ] Advanced document summarization.
+- [ ] Multi-document knowledge search improvements.
+- [ ] Hybrid retrieval using semantic and keyword search.
+- [ ] Retrieval evaluation and benchmarking.
+- [ ] Document export and report generation.
+- [ ] Advanced conversation management.
+- [ ] Expanded automated testing.
+- [ ] Enhanced document visualization.
+
+---
+
+## 💡 Example Questions
+
+After uploading a document, try asking:
+
+```text
+What is this document about?
+
+Summarise this document.
+
+What are the main topics?
+
+List the important facts.
+
+Explain the key concepts.
+
+Find the important dates and deadlines.
+
+What does the document say about its policies?
+
+Give me a detailed summary.
 ```
->>>>>>> Stashed changes
+
+DOCUMIND.AI uses retrieved document content to support its answers.
 
 ---
 
-## ☁️ Deployment
-
-<<<<<<< Updated upstream
-Deploy DOCUMIND.AI using **Streamlit Community Cloud**.
-
-1. Push your project to a GitHub repository.
-2. Visit [Streamlit Community Cloud](https://share.streamlit.io/).
-3. Select **New App**.
-4. Connect your GitHub repository.
-5. Set the main file path to `app.py`.
-6. Configure your application secrets under Advanced Settings.
-7. Click **Deploy**.
-
-**Important:** Never upload `.streamlit/secrets.toml` to GitHub.
-
----
-
-## 🔮 Future Enhancements
-
-- [ ] Support for Excel and PowerPoint documents.
-- [ ] Advanced hybrid search (keyword + semantic).
-- [ ] Document-level access control.
-- [ ] Multi-user authentication.
-- [ ] Chat history persistence.
-- [ ] Document summarization.
-- [ ] OCR for scanned PDFs.
-- [ ] Reranking for improved retrieval accuracy.
-- [ ] Enterprise-ready API integration.
-- [ ] Multi-agent document intelligence.
-
----
-
-## 🎯 Use Cases
-
-| Domain | Applications |
-|---|---|
-| 🎓 Education | Research papers, study materials, notes |
-| 🏢 Enterprise | Internal knowledge bases and reports |
-| ⚖️ Legal | Contracts and legal documentation |
-| 🏥 Healthcare | Medical documentation and research |
-| 💻 Technology | Technical documentation and manuals |
-| 📊 Business | Financial reports and business insights |
-
----
-
-## 👨‍💻 Developer
+## 👨‍💻 About the Developer
 
 <div align="center">
 
 ### Chandramouli Boppana
 
-**AI/ML Engineer | Generative AI | RAG | AI Agents**
+AI/ML Engineer | Generative AI | RAG | Python
 
-Building intelligent systems that transform data into actionable knowledge.
+Building intelligent applications that connect AI with real-world problems.
 
 <a href="https://github.com/chandramouli9392">
-<img src="https://img.shields.io/badge/GitHub-Profile-181717?style=for-the-badge&logo=github" />
-</a>
-
-<a href="https://www.linkedin.com/in/chandramouli-boppana33/">
-<img src="https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin" />
+<img src="https://img.shields.io/badge/GitHub-Chandramouli-181717?style=for-the-badge&logo=github" />
 </a>
 
 <a href="https://github.com/chandramouli9392/DocuMind_AI_RAG">
-<img src="https://img.shields.io/badge/Project-Repository-2EA44F?style=for-the-badge&logo=github" />
+<img src="https://img.shields.io/badge/Explore-DOCUMIND.AI-2563EB?style=for-the-badge&logo=github" />
 </a>
 
-<br/><br/>
+</div>
 
-<img src="https://komarev.com/ghpvc/?username=chandramouli9392&label=Repository%20Visitors&color=blueviolet&style=flat" />
+---
 
-### ⭐ If you find DOCUMIND.AI interesting, consider giving it a star!
+## ⭐ Support the Project
 
-**Turning Documents into Intelligence. One Query at a Time. 🚀**
+If you find DOCUMIND.AI interesting:
+
+- ⭐ Star this repository.
+- 🍴 Fork the project.
+- 🐛 Report bugs and suggest improvements.
+- 💡 Contribute ideas and enhancements.
+
+Your support motivates further development!
+
+---
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0F2027,50:203A43,100:2C5364&height=130&section=footer" width="100%" />
+
+### DOCUMIND.AI
+
+**Your Documents. Your Knowledge. Your AI.**
+
+*Built with Python, RAG, FAISS, Hugging Face and ❤️.*
 
 </div>
-=======
-1. Push the repository to GitHub (`.streamlit/secrets.toml` and `venv/` are excluded by `.gitignore`).
-2. Open [share.streamlit.io](https://share.streamlit.io) → **New app**, select your repository and branch, and set **Main file path** to `app.py`.
-3. *(Optional)* Under **App Settings → Secrets**, add any administrator provider keys (`GROQ_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`). Leave Secrets empty to deploy in **Retrieval-Only Mode**.
-4. Click **Deploy**.
->>>>>>> Stashed changes
