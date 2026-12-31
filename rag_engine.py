@@ -1,7 +1,8 @@
 """
 DOCUMIND.AI - Core RAG Engine
 Handles document loading, cleaning, chunking, Hugging Face embeddings,
-FAISS vector indexing, retrieval, and Groq-powered answer generation.
+FAISS vector indexing, retrieval-only QA, optional multi-provider LLM generation,
+and automatic retrieval-only fallback.
 """
 
 from __future__ import annotations
@@ -21,24 +22,48 @@ from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_groq import ChatGroq
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 logger = logging.getLogger("documind")
 
 EMBEDDING_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
-SUPPORTED_GROQ_MODELS = [
-    "openai/gpt-oss-120b",
-    "openai/gpt-oss-20b",
-    "qwen/qwen3.8-27b",
-    "allam-2-7b",
+
+PROVIDER_GROQ = "Groq"
+PROVIDER_OPENAI = "OpenAI"
+PROVIDER_GEMINI = "Google Gemini"
+PROVIDER_CUSTOM = "Custom OpenAI-Compatible API"
+SUPPORTED_PROVIDERS = [
+    PROVIDER_GROQ,
+    PROVIDER_OPENAI,
+    PROVIDER_GEMINI,
+    PROVIDER_CUSTOM,
 ]
+
+DEFAULT_MODELS: Dict[str, str] = {
+    PROVIDER_GROQ: "openai/gpt-oss-120b",
+    PROVIDER_OPENAI: "gpt-4o-mini",
+    PROVIDER_GEMINI: "gemini-2.0-flash",
+    PROVIDER_CUSTOM: "gpt-4o-mini",
+}
+
 SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".docx"}
 MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024  # 25 MB per file
 DEFAULT_CHUNK_SIZE = 800
 DEFAULT_CHUNK_OVERLAP = 150
 DEFAULT_TOP_K = 4
+DEFAULT_RELEVANCE_THRESHOLD = 0.20
+
+NOT_FOUND_MESSAGE = (
+    "I couldn't find sufficient information about this topic in your uploaded documents."
+)
+
+_STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "can", "could", "did", "do",
+    "does", "explain", "for", "from", "how", "i", "in", "is", "it", "its", "me",
+    "mentioned", "of", "on", "or", "please", "summarise", "summarize", "tell",
+    "that", "the", "their", "this", "to", "what", "when", "where", "which", "who",
+    "why", "with", "would", "you", "your",
+}
 
 RAG_PROMPT_TEMPLATE = """You are DOCUMIND.AI, an intelligent document analysis assistant.
 
@@ -86,56 +111,180 @@ class ProcessedDocument:
     file_type: str
     file_size: int
     page_count: Optional[int]
+    char_count: int = 0
     chunks: List[Document] = field(default_factory=list)
 
 
-def get_groq_config() -> Tuple[Optional[str], str]:
-    """
-    Safely retrieve GROQ_API_KEY and GROQ_MODEL from Streamlit secrets
-    or environment variables. Never logs or exposes the API key.
-    """
-    api_key: Optional[str] = None
-    model_name: Optional[str] = None
+@dataclass
+class ProviderConfig:
+    """Configuration for an optional external LLM provider."""
 
+    provider: str
+    api_key: str
+    model: str
+    base_url: Optional[str] = None
+    source: str = "visitor"  # "visitor" or "admin"
+
+
+def _read_secret_or_env(key: str) -> Optional[str]:
+    """Safely read a configuration value from st.secrets or environment variables."""
     try:
-        if "GROQ_API_KEY" in st.secrets:
-            api_key = str(st.secrets["GROQ_API_KEY"]).strip()
-        if "GROQ_MODEL" in st.secrets:
-            model_name = str(st.secrets["GROQ_MODEL"]).strip()
+        if key in st.secrets:
+            val = str(st.secrets[key]).strip()
+            if val:
+                return val
     except Exception:
-        # st.secrets raises if secrets.toml is absent or outside Streamlit runtime
         pass
-
-    if not api_key:
-        api_key = os.getenv("GROQ_API_KEY", "").strip() or None
-    if not model_name:
-        model_name = os.getenv("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL
-
-    return api_key, model_name
+    env_val = os.getenv(key, "").strip()
+    return env_val or None
 
 
-def classify_groq_error(exc: Exception) -> str:
-    """Convert raw Groq/network exceptions into safe, user-friendly messages."""
+def get_admin_provider_configs() -> List[ProviderConfig]:
+    """
+    Discover any administrator-configured LLM providers from Streamlit Secrets
+    or environment variables. Never logs or exposes credentials.
+    """
+    configs: List[ProviderConfig] = []
+
+    groq_key = _read_secret_or_env("GROQ_API_KEY")
+    if groq_key:
+        configs.append(
+            ProviderConfig(
+                provider=PROVIDER_GROQ,
+                api_key=groq_key,
+                model=_read_secret_or_env("GROQ_MODEL") or DEFAULT_MODELS[PROVIDER_GROQ],
+                source="admin",
+            )
+        )
+
+    openai_key = _read_secret_or_env("OPENAI_API_KEY")
+    if openai_key:
+        configs.append(
+            ProviderConfig(
+                provider=PROVIDER_OPENAI,
+                api_key=openai_key,
+                model=_read_secret_or_env("OPENAI_MODEL") or DEFAULT_MODELS[PROVIDER_OPENAI],
+                base_url=_read_secret_or_env("OPENAI_BASE_URL"),
+                source="admin",
+            )
+        )
+
+    google_key = _read_secret_or_env("GOOGLE_API_KEY")
+    if google_key:
+        configs.append(
+            ProviderConfig(
+                provider=PROVIDER_GEMINI,
+                api_key=google_key,
+                model=_read_secret_or_env("GOOGLE_MODEL") or DEFAULT_MODELS[PROVIDER_GEMINI],
+                source="admin",
+            )
+        )
+
+    return configs
+
+
+def classify_llm_error(exc: Exception, provider_name: str = "External LLM") -> str:
+    """Convert raw provider/network exceptions into safe, user-friendly messages."""
     msg = str(exc).lower()
-    if "401" in msg or "invalid api key" in msg or "authentication" in msg or "unauthorized" in msg:
-        return (
-            "Groq API authentication failed. Please verify that your `GROQ_API_KEY` "
-            "is valid in `.streamlit/secrets.toml` or environment variables."
+    if (
+        "401" in msg
+        or "403" in msg
+        or "invalid api key" in msg
+        or "api_key_invalid" in msg
+        or "incorrect api key" in msg
+        or "authentication" in msg
+        or "unauthorized" in msg
+        or "permission denied" in msg
+    ):
+        return f"{provider_name} authentication failed. Please check that your API key is valid."
+    if "429" in msg or "rate limit" in msg or "quota" in msg or "too many requests" in msg:
+        return f"{provider_name} rate limit or quota reached. Please wait a moment and try again."
+    if "404" in msg or ("model" in msg and ("not found" in msg or "decommissioned" in msg or "does not exist" in msg)):
+        return f"The selected model for {provider_name} is unavailable or unsupported."
+    if "timeout" in msg or "timed out" in msg or "connection" in msg or "network" in msg or "dns" in msg:
+        return f"Unable to reach {provider_name} due to a network or timeout error."
+    if "500" in msg or "502" in msg or "503" in msg or "504" in msg or "service unavailable" in msg:
+        return f"{provider_name} is temporarily unavailable."
+    if "not installed" in msg or "no module named" in msg:
+        return str(exc)
+    return f"{provider_name} request failed unexpectedly."
+
+
+def create_llm(config: ProviderConfig, temperature: float = 0.1, max_tokens: int = 1024) -> Any:
+    """Instantiate a LangChain chat model for the configured external provider."""
+    if not config.api_key:
+        raise ValueError(f"API key is required for {config.provider}.")
+    if not config.model:
+        raise ValueError(f"Model name is required for {config.provider}.")
+
+    if config.provider == PROVIDER_GROQ:
+        try:
+            from langchain_groq import ChatGroq
+        except ImportError as exc:
+            raise RuntimeError("`langchain-groq` package is not installed.") from exc
+        return ChatGroq(
+            model=config.model,
+            groq_api_key=config.api_key,
+            temperature=temperature,
+            max_tokens=max_tokens,
         )
-    if "429" in msg or "rate limit" in msg or "too many requests" in msg:
-        return (
-            "Groq API rate limit reached. Please wait a moment and try your question again."
+
+    if config.provider == PROVIDER_OPENAI:
+        try:
+            from langchain_openai import ChatOpenAI
+        except ImportError as exc:
+            raise RuntimeError("`langchain-openai` package is not installed.") from exc
+        kwargs: Dict[str, Any] = {
+            "model": config.model,
+            "api_key": config.api_key,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        if config.base_url:
+            kwargs["base_url"] = config.base_url
+        return ChatOpenAI(**kwargs)
+
+    if config.provider == PROVIDER_GEMINI:
+        try:
+            from langchain_google_genai import ChatGoogleGenerativeAI
+        except ImportError as exc:
+            raise RuntimeError("`langchain-google-genai` package is not installed.") from exc
+        return ChatGoogleGenerativeAI(
+            model=config.model,
+            google_api_key=config.api_key,
+            temperature=temperature,
+            max_output_tokens=max_tokens,
         )
-    if "404" in msg or "model" in msg and ("not found" in msg or "decommissioned" in msg or "does not exist" in msg):
-        return (
-            "The configured Groq model is unavailable or unsupported. "
-            "Please update `GROQ_MODEL` (e.g. `openai/gpt-oss-120b`) in your configuration."
+
+    if config.provider == PROVIDER_CUSTOM:
+        if not config.base_url:
+            raise ValueError("API Base URL is required for Custom OpenAI-Compatible API.")
+        try:
+            from langchain_openai import ChatOpenAI
+        except ImportError as exc:
+            raise RuntimeError("`langchain-openai` package is not installed.") from exc
+        return ChatOpenAI(
+            model=config.model,
+            api_key=config.api_key,
+            base_url=config.base_url,
+            temperature=temperature,
+            max_tokens=max_tokens,
         )
-    if "timeout" in msg or "connection" in msg or "network" in msg or "503" in msg or "502" in msg:
-        return (
-            "Unable to reach the Groq API service right now. Please check your internet connection and retry."
-        )
-    return "An unexpected error occurred while generating the answer with Groq. Please try again."
+
+    raise ValueError(f"Unsupported provider: {config.provider}")
+
+
+def validate_provider_connection(config: ProviderConfig) -> Tuple[bool, str]:
+    """Validate an external LLM provider by executing a minimal live test call."""
+    try:
+        llm = create_llm(config, temperature=0.0, max_tokens=16)
+        response = llm.invoke("Reply with OK.")
+        content = getattr(response, "content", str(response))
+        if content is None:
+            return False, f"{config.provider} returned an empty response."
+        return True, f"Connected to {config.provider} ({config.model})."
+    except Exception as exc:
+        return False, classify_llm_error(exc, config.provider)
 
 
 @st.cache_resource(show_spinner=False)
@@ -153,19 +302,6 @@ def load_embeddings() -> HuggingFaceEmbeddings:
             f"Could not initialize embedding model '{EMBEDDING_MODEL_NAME}'. "
             "Verify internet access for first-time model download and installed dependencies."
         ) from exc
-
-
-@st.cache_resource(show_spinner=False)
-def get_llm(api_key: str, model_name: str, temperature: float = 0.1, max_tokens: int = 1024) -> ChatGroq:
-    """Initialize and cache the ChatGroq LLM client."""
-    if not api_key:
-        raise ValueError("GROQ_API_KEY is missing.")
-    return ChatGroq(
-        model=model_name,
-        groq_api_key=api_key,
-        temperature=temperature,
-        max_tokens=max_tokens,
-    )
 
 
 def clean_text(text: str) -> str:
@@ -295,6 +431,14 @@ def process_uploaded_file(
         raise ValueError(f"Text splitting produced no chunks for '{filename}'.")
 
     page_count = len(raw_docs) if ext == ".pdf" else None
+    char_count = sum(len(doc.page_content) for doc in cleaned_docs)
+    logger.info(
+        "Extracted %d chars and %d chunks from '%s' (%s)",
+        char_count,
+        len(chunks),
+        filename,
+        ext.lstrip(".").upper(),
+    )
 
     return ProcessedDocument(
         file_id=file_id,
@@ -302,6 +446,7 @@ def process_uploaded_file(
         file_type=ext.lstrip(".").upper(),
         file_size=file_size,
         page_count=page_count,
+        char_count=char_count,
         chunks=chunks,
     )
 
@@ -316,7 +461,13 @@ def build_vectorstore(documents: List[ProcessedDocument], embeddings: HuggingFac
         return None
 
     try:
-        return FAISS.from_documents(all_chunks, embeddings)
+        vs = FAISS.from_documents(all_chunks, embeddings)
+        logger.info(
+            "FAISS index built with %d vectors from %d chunks.",
+            vs.index.ntotal,
+            len(all_chunks),
+        )
+        return vs
     except Exception as exc:
         logger.exception("FAISS indexing failed")
         raise RuntimeError("Failed to build FAISS vector index from document chunks.") from exc
@@ -350,7 +501,7 @@ def format_retrieved_context(docs: List[Document]) -> str:
     return "\n\n---\n\n".join(formatted_blocks)
 
 
-def _contextualize_query(llm: ChatGroq, question: str, chat_history_text: str) -> str:
+def _contextualize_query(llm: Any, question: str, chat_history_text: str) -> str:
     """Rewrite follow-up questions into standalone retrieval queries when history exists."""
     if not chat_history_text or chat_history_text == "No previous conversation.":
         return question
@@ -364,66 +515,331 @@ def _contextualize_query(llm: ChatGroq, question: str, chat_history_text: str) -
         return question
 
 
-def answer_question(
-    question: str,
-    vectorstore: FAISS,
-    llm: ChatGroq,
-    chat_history: List[Dict[str, Any]],
-    k: int = DEFAULT_TOP_K,
-) -> Dict[str, Any]:
-    """
-    Execute the full RAG pipeline:
-    1. Contextualize follow-up query (if history exists) for better semantic search.
-    2. Retrieve top-k relevant chunks from FAISS.
-    3. Format retrieved context and conversation history.
-    4. Generate grounded answer using Groq ChatGroq.
-    5. Return answer + exact source attribution metadata.
-    """
-    history_text = format_chat_history(chat_history)
-    search_query = _contextualize_query(llm, question, history_text)
+_BROAD_QUERY_PATTERNS = (
+    "summarise",
+    "summarize",
+    "summary",
+    "what is this document about",
+    "what is the document about",
+    "what's this document about",
+    "whats this document about",
+    "about this document",
+    "about the document",
+    "main topic",
+    "main topics",
+    "key topic",
+    "key topics",
+    "key point",
+    "key points",
+    "important fact",
+    "important facts",
+    "key takeaway",
+    "key takeaways",
+    "overview",
+    "brief me",
+    "tldr",
+    "tl;dr",
+)
 
+
+def _is_broad_summary_query(question: str) -> bool:
+    """Detect broad document-overview or summarization requests."""
+    q_norm = re.sub(r"\s+", " ", question.lower().strip())
+    return any(pattern in q_norm for pattern in _BROAD_QUERY_PATTERNS)
+
+
+def retrieve_representative_chunks(
+    vectorstore: FAISS,
+    max_chunks: int = 6,
+) -> List[Tuple[Document, float]]:
+    """
+    Retrieve an evenly spaced, representative selection of chunks across the
+    indexed document(s) for broad overview and summarization questions.
+    """
+    ordered_docs: List[Document] = []
+    index_map = getattr(vectorstore, "index_to_docstore_id", {})
+    docstore = getattr(vectorstore, "docstore", None)
+    doc_dict = getattr(docstore, "_dict", {}) if docstore is not None else {}
+
+    for idx in sorted(index_map.keys()):
+        doc_id = index_map[idx]
+        doc = doc_dict.get(doc_id)
+        if doc is not None:
+            ordered_docs.append(doc)
+
+    if not ordered_docs:
+        return []
+
+    total = len(ordered_docs)
+    if total <= max_chunks:
+        selected = ordered_docs
+    else:
+        step = (total - 1) / (max_chunks - 1)
+        indices = sorted({round(i * step) for i in range(max_chunks)})
+        selected = [ordered_docs[i] for i in indices]
+
+    logger.info(
+        "Broad summary query: selected %d/%d representative chunks.",
+        len(selected),
+        total,
+    )
+    return [(doc, 1.0) for doc in selected]
+
+
+def retrieve_relevant_chunks(
+    vectorstore: FAISS,
+    query: str,
+    k: int = DEFAULT_TOP_K,
+    relevance_threshold: float = DEFAULT_RELEVANCE_THRESHOLD,
+) -> List[Tuple[Document, float]]:
+    """
+    Retrieve top-k chunks from FAISS using cosine similarity derived from
+    normalized-embedding squared L2 distance (1 - d^2 / 2) and filter out
+    chunks below `relevance_threshold`.
+    """
     try:
-        retriever = vectorstore.as_retriever(
-            search_type="similarity",
-            search_kwargs={"k": k},
-        )
-        retrieved_docs = retriever.invoke(search_query)
+        raw_results = vectorstore.similarity_search_with_score(query, k=k)
     except Exception as exc:
         logger.exception("FAISS retrieval failed")
         raise RuntimeError("Semantic search failed while querying the vector database.") from exc
 
-    if not retrieved_docs:
-        return {
-            "answer": (
-                "I could not find any relevant information in the uploaded documents "
-                "to answer your question."
-            ),
-            "sources": [],
-        }
+    filtered: List[Tuple[Document, float]] = []
+    for doc, dist_sq in raw_results:
+        # Embeddings are L2-normalized, so squared L2 distance d^2 = 2 - 2*cos(theta)
+        cosine_sim = max(0.0, min(1.0, 1.0 - (float(dist_sq) / 2.0)))
+        source = doc.metadata.get("source", "Unknown")
+        page = doc.metadata.get("page")
+        preview = doc.page_content[:80].replace("\n", " ")
+        logger.info(
+            "Retrieved chunk | source=%s page=%s score=%.4f | preview=%s...",
+            source,
+            page,
+            cosine_sim,
+            preview,
+        )
+        if cosine_sim >= relevance_threshold:
+            filtered.append((doc, cosine_sim))
 
-    context_text = format_retrieved_context(retrieved_docs)
-    prompt = ChatPromptTemplate.from_template(RAG_PROMPT_TEMPLATE)
-    chain = prompt | llm | StrOutputParser()
+    filtered.sort(key=lambda item: item[1], reverse=True)
+    return filtered
 
-    answer = chain.invoke(
-        {
-            "context": context_text,
-            "chat_history": history_text,
-            "question": question,
-        }
-    ).strip()
 
-    sources = [
+def _extract_relevant_sentences(
+    question: str,
+    retrieved_pairs: List[Tuple[Document, float]],
+    max_sentences: int = 6,
+) -> List[Tuple[str, str, Optional[int], float]]:
+    """
+    Rank and extract the most relevant sentences from retrieved chunks without
+    using any external LLM.
+    Returns list of (sentence, source, page, score).
+    """
+    query_terms = {
+        tok for tok in re.findall(r"[a-z0-9]+", question.lower())
+        if tok not in _STOPWORDS and len(tok) > 1
+    }
+
+    scored_sentences: List[Tuple[float, str, str, Optional[int], float]] = []
+    seen: set[str] = set()
+
+    for doc, chunk_score in retrieved_pairs:
+        source = str(doc.metadata.get("source", "Unknown"))
+        page = doc.metadata.get("page")
+        raw_sentences = re.split(r"(?<=[.!?])\s+|\n+", doc.page_content.strip())
+
+        for sent in raw_sentences:
+            cleaned = sent.strip()
+            if len(cleaned) < 20:
+                continue
+            norm_key = cleaned.lower()
+            if norm_key in seen:
+                continue
+            seen.add(norm_key)
+
+            sent_terms = set(re.findall(r"[a-z0-9]+", norm_key))
+            overlap = len(query_terms & sent_terms) / max(1, len(query_terms)) if query_terms else 0.0
+            combined_score = (0.7 * chunk_score) + (0.3 * overlap)
+            scored_sentences.append((combined_score, cleaned, source, page, chunk_score))
+
+    scored_sentences.sort(key=lambda x: x[0], reverse=True)
+    return [(s, src, pg, sc) for _, s, src, pg, sc in scored_sentences[:max_sentences]]
+
+
+def generate_retrieval_only_answer(
+    question: str,
+    retrieved_pairs: List[Tuple[Document, float]],
+) -> str:
+    """
+    Construct a structured, source-grounded response directly from retrieved
+    document passages without calling any external LLM.
+    """
+    if not retrieved_pairs:
+        return NOT_FOUND_MESSAGE
+
+    is_broad = _is_broad_summary_query(question)
+    lines = [
+        "**Retrieval-Only Response** *(No external LLM used — extracted directly from matching document passages)*\n"
+    ]
+
+    if is_broad:
+        # For broad overview / summarization queries, pick representative sentences
+        # across all retrieved chunks rather than relying on query-term overlap.
+        seen: set[str] = set()
+        added = 0
+        for doc, score in retrieved_pairs:
+            source = str(doc.metadata.get("source", "Unknown"))
+            page = doc.metadata.get("page")
+            page_str = f", p. {page}" if page is not None else ""
+            raw_sentences = re.split(r"(?<=[.!?])\s+|\n+", doc.page_content.strip())
+            chunk_picked = 0
+            for sent in raw_sentences:
+                cleaned = sent.strip()
+                if len(cleaned) < 20:
+                    continue
+                key = cleaned.lower()
+                if key in seen:
+                    continue
+                seen.add(key)
+                lines.append(f"- {cleaned} *(Source: `{source}`{page_str})*")
+                chunk_picked += 1
+                added += 1
+                if chunk_picked >= 2 or added >= 8:
+                    break
+            if added >= 8:
+                break
+
+        if added == 0:
+            for doc, _ in retrieved_pairs[:4]:
+                source = str(doc.metadata.get("source", "Unknown"))
+                page = doc.metadata.get("page")
+                page_str = f", p. {page}" if page is not None else ""
+                excerpt = doc.page_content.strip().replace("\n", " ")[:320]
+                lines.append(f"- {excerpt} *(Source: `{source}`{page_str})*")
+
+        return "\n".join(lines)
+
+    extracted = _extract_relevant_sentences(question, retrieved_pairs)
+    if extracted:
+        for sentence, source, page, score in extracted:
+            page_str = f", p. {page}" if page is not None else ""
+            lines.append(f"- {sentence} *(Source: `{source}`{page_str} • Relevance: {score:.0%})*")
+    else:
+        for doc, score in retrieved_pairs[:3]:
+            source = str(doc.metadata.get("source", "Unknown"))
+            page = doc.metadata.get("page")
+            page_str = f", p. {page}" if page is not None else ""
+            excerpt = doc.page_content.strip().replace("\n", " ")
+            if len(excerpt) > 320:
+                excerpt = excerpt[:317] + "..."
+            lines.append(f"- {excerpt} *(Source: `{source}`{page_str} • Relevance: {score:.0%})*")
+
+    return "\n".join(lines)
+
+
+def _build_sources_payload(retrieved_pairs: List[Tuple[Document, float]]) -> List[Dict[str, Any]]:
+    return [
         {
             "chunk_index": idx,
             "source": doc.metadata.get("source", "Unknown"),
             "page": doc.metadata.get("page"),
+            "score": round(score, 4),
             "content": doc.page_content,
         }
-        for idx, doc in enumerate(retrieved_docs, start=1)
+        for idx, (doc, score) in enumerate(retrieved_pairs, start=1)
     ]
 
-    return {
-        "answer": answer,
-        "sources": sources,
-    }
+
+def answer_question(
+    question: str,
+    vectorstore: FAISS,
+    chat_history: List[Dict[str, Any]],
+    provider_config: Optional[ProviderConfig] = None,
+    k: int = DEFAULT_TOP_K,
+    relevance_threshold: float = DEFAULT_RELEVANCE_THRESHOLD,
+) -> Dict[str, Any]:
+    """
+    Execute the RAG pipeline in either:
+    - Mode 1: Retrieval-Only Mode (when `provider_config` is None)
+    - Mode 2: RAG + External LLM Mode (with automatic fallback to Retrieval-Only Mode on API error)
+    """
+    is_broad = _is_broad_summary_query(question)
+
+    if provider_config is None:
+        if is_broad:
+            retrieved_pairs = retrieve_representative_chunks(vectorstore, max_chunks=max(k, 6))
+        else:
+            retrieved_pairs = retrieve_relevant_chunks(
+                vectorstore, question, k=k, relevance_threshold=relevance_threshold
+            )
+        answer_text = generate_retrieval_only_answer(question, retrieved_pairs)
+        return {
+            "answer": answer_text,
+            "sources": _build_sources_payload(retrieved_pairs),
+            "mode": "retrieval_only",
+            "fallback_reason": None,
+            "provider_label": "Retrieval-Only Mode",
+        }
+
+    retrieved_pairs: List[Tuple[Document, float]] = []
+    try:
+        llm = create_llm(provider_config)
+        history_text = format_chat_history(chat_history)
+
+        if is_broad:
+            retrieved_pairs = retrieve_representative_chunks(vectorstore, max_chunks=max(k, 6))
+        else:
+            search_query = _contextualize_query(llm, question, history_text)
+            retrieved_pairs = retrieve_relevant_chunks(
+                vectorstore, search_query, k=k, relevance_threshold=relevance_threshold
+            )
+        if not retrieved_pairs:
+            return {
+                "answer": NOT_FOUND_MESSAGE,
+                "sources": [],
+                "mode": "llm",
+                "fallback_reason": None,
+                "provider_label": f"{provider_config.provider} ({provider_config.model})",
+            }
+
+        context_text = format_retrieved_context([doc for doc, _ in retrieved_pairs])
+        prompt = ChatPromptTemplate.from_template(RAG_PROMPT_TEMPLATE)
+        chain = prompt | llm | StrOutputParser()
+        answer_text = chain.invoke(
+            {
+                "context": context_text,
+                "chat_history": history_text,
+                "question": question,
+            }
+        ).strip()
+
+        return {
+            "answer": answer_text,
+            "sources": _build_sources_payload(retrieved_pairs),
+            "mode": "llm",
+            "fallback_reason": None,
+            "provider_label": f"{provider_config.provider} ({provider_config.model})",
+        }
+    except Exception as exc:
+        reason = classify_llm_error(exc, provider_config.provider)
+        logger.warning("External LLM failed (%s); falling back to retrieval-only.", provider_config.provider)
+
+        if not retrieved_pairs:
+            if is_broad:
+                retrieved_pairs = retrieve_representative_chunks(vectorstore, max_chunks=max(k, 6))
+            else:
+                retrieved_pairs = retrieve_relevant_chunks(
+                    vectorstore, question, k=k, relevance_threshold=relevance_threshold
+                )
+
+        fallback_body = generate_retrieval_only_answer(question, retrieved_pairs)
+        fallback_answer = (
+            f"⚠️ **External LLM Unavailable** ({reason}) — *Automatic Retrieval-Only Fallback active.*\n\n"
+            f"{fallback_body}"
+        )
+        return {
+            "answer": fallback_answer,
+            "sources": _build_sources_payload(retrieved_pairs),
+            "mode": "fallback",
+            "fallback_reason": reason,
+            "provider_label": f"{provider_config.provider} (Fallback)",
+        }
